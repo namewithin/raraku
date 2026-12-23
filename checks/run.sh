@@ -54,6 +54,11 @@ HOME=$fx RARAKU_RENDER_DIR="$tmp/png" .build/release/RarakuApp &
 pid=$!
 for i in {1..120}; do kill -0 $pid 2>/dev/null || break; sleep 1; done
 if kill $pid 2>/dev/null; then echo 'app did not exit after rendering'; exit 1; fi
+rc=0; wait $pid || rc=$?
+(( rc == 0 )) || { echo "app exited with status $rc"; exit 1; }
+for g in menubar-glyph menubar-label-light menubar-label-dark; do
+  [[ -s "$tmp/png/$g.png" ]] || { echo "missing or empty $g.png"; exit 1; }
+done
 for p in claude codex; do for w in today 30d; do
   [[ -s "$tmp/png/$p-$w.png" ]] || { echo "missing $p-$w.png"; exit 1; }
   "$tmp/ocr" "$tmp/png/$p-$w.png" > "$tmp/png/$p-$w.json"

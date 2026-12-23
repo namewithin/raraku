@@ -32,34 +32,46 @@ def parens(s, i):  # the balanced (...) starting at s[i]
     for k in range(i, len(s)):
         d += {'(': 1, ')': -1}.get(s[k], 0)
         if d == 0: return s[i:k + 1]
-LABEL_RE = re.compile(r'(MenuBarLabel|MenuBarGlyph)\s*\(')
+TINT = r'(\s*\.foregroundStyle\(\s*(?:Color\.\w+|\.black|\.white)\s*\))*'
+EXACT = {'MenuBarGlyph': r'MenuBarGlyph\(\)', 'MenuBarLabel': r'MenuBarLabel\(\s*title\s*:\s*(?:[A-Za-z_][A-Za-z0-9_.]*|"")\s*\)'}
 menu_renders = 0
 for f, i in rends:
-    args = parens(code[f], code[f].index('(', i))[1:-1].strip()
+    s = code[f]; op = s.index('(', i); call = parens(s, op); args = call[1:-1].strip()
     m = re.match(r'content\s*:\s*', args)
     if not m: bad.append(f'{f}: ImageRenderer without content:'); continue
     e = args[m.end():]
-    if re.match(r'MenuView\s*\(', e): menu_renders += 1; continue
-    # the menu-bar label and glyph, then only tint and rendering modifiers
-    lm = LABEL_RE.match(e)
-    if lm:
-        rest = e[lm.end() - 1 + len(parens(e, lm.end() - 1)):]
-        if re.fullmatch(r'(\s*\.(renderingMode|foregroundStyle|environment)\s*\(\s*\))*', re.sub(r'\.(renderingMode|foregroundStyle|environment)\s*(\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))', lambda t: '.' + t.group(1) + '()', rest)):
-            continue
-    bad.append(f'{f}: an ImageRenderer renders something other than MenuView, or the menu-bar label/glyph with only renderingMode, foregroundStyle, environment: {e[:60]!r}')
+    # the result must be written: save(ImageRenderer(...)[.at(scale: n)].cgImage, ...)
+    if not (re.search(r'\bsave\(\s*$', s[:i]) and re.match(r'(\.at\(\s*scale\s*:\s*[\w.]+\s*\))?\.cgImage\b', s[op + len(call):])):
+        bad.append(f'{f}: an ImageRenderer result is not passed straight to save(...cgImage, ...): {e[:40]!r}'); continue
+    if re.fullmatch(r'MenuView\s*\(\s*model\s*:\s*[A-Za-z_][A-Za-z0-9_.]*\s*\)', e): menu_renders += 1; continue
+    if any(re.fullmatch(x + TINT, e) for x in EXACT.values()): continue
+    bad.append(f'{f}: an ImageRenderer renders something other than MenuView(model: x), MenuBarGlyph() or MenuBarLabel(title: x), with only .foregroundStyle(Color) after: {e[:60]!r}')
 if rends and menu_renders == 0: bad.append('no ImageRenderer renders MenuView(model: x)')
+for f, s in code.items():
+    for name, x in EXACT.items():
+        for m in re.finditer(r'\b' + name + r'\s*\(', s):
+            if not re.match(x, s[m.start():]): bad.append(f'{f}: {name} built with other arguments: {s[m.start():m.start() + 60]!r}')
 for f, i in scenes:
     blk = block_after(code[f], i); j = re.match(r'\s*label\s*:', code[f][i + code[f][i:].index(blk) + len(blk):])
     if not j: bad.append(f'{f}: the MenuBarExtra has no label:'); continue
     k = i + code[f][i:].index(blk) + len(blk) + j.end()
-    if 'MenuBarLabel(' not in block_after(code[f], k): bad.append(f'{f}: the MenuBarExtra label is not MenuBarLabel(...)')
+    lb = block_after(code[f], k)[1:-1]; lm = re.match(r'\s*' + EXACT['MenuBarLabel'], lb)
+    rest = lb[lm.end():] if lm else ''
+    if lm:  # only .task { ... } may follow
+        while True:
+            t = re.match(r'\s*\.task\s*\{', rest)
+            if not t: break
+            rest = rest[t.end() - 1 + len(block_after(rest, t.end() - 1)):]
+    if not lm or rest.strip(): bad.append(f'{f}: the MenuBarExtra label is not exactly MenuBarLabel(title: x) (plus .task): {lb.strip()[:60]!r}')
 for f, s in code.items():
     for m in re.finditer(r'\bMenuView\s*\(', s):
         if s[max(0, m.start() - 7):m.start()] == 'struct ': continue
         if not re.match(r'MenuView\s*\(\s*model\s*:\s*[A-Za-z_][A-Za-z0-9_.]*\s*\)(?!\s*\.)', s[m.start():]):
             bad.append(f'{f}: MenuView built other than as MenuView(model: x) with no modifiers: {s[m.start():m.start() + 60]!r}')
-if len(decl) == 1:
-    f = decl[0]; i = re.search(r'\bstruct\s+MenuView\b', code[f]).start(); body = block_after(code[f], i)
+def members(name, allowed, loose):
+    ds = [(f, m.start()) for f, c in code.items() for m in re.finditer(r'\bstruct\s+' + name + r'\b', c)]
+    if len(ds) != 1: bad.append(f'struct {name} declared {len(ds)} times'); return
+    f, i = ds[0]; body = block_after(code[f], i)
     inner, d = [], 0
     for ch in body[1:-1]:  # top-level members only; nested blocks become {}
         if ch == '{':
@@ -68,12 +80,16 @@ if len(decl) == 1:
         elif ch == '}': d -= 1
         elif d == 0: inner.append(ch)
     top = ''.join(inner)
-    if re.search(r'\binit\s*\(', top): bad.append('MenuView has its own init')
-    for m in re.finditer(r'((?:@\w+(?:\([^)]*\))?\s*)*)(?:(?:private|fileprivate|internal|public|static|lazy|weak)\s+)*\b(?:let|var)\s+(\w+)\s*(:[^=\n{]*)?(=)?', top):
-        attrs, name = m.group(1), m.group(2)
-        if name == 'model' or re.search(r'@(State|Environment)\b', attrs): continue
-        if m.group(4) is None and top[m.end():].lstrip().startswith('{'): continue  # computed: var x: T { ... }
-        bad.append(f'MenuView has a configurable stored property: {name}')
+    if re.search(r'\binit\s*\(', top): bad.append(f'{name} has its own init')
+    for m in re.finditer(r'((?:@\w+(?:\([^)]*\))?\s*)*)(?:(?:private|fileprivate|internal|public|static|lazy|weak)\s+)*\b(?:let|var)\s+(\w+)\s*(:[^=\n{;]*)?(=)?', top):
+        attrs, v = m.group(1), m.group(2)
+        if v in allowed and (loose or not attrs.strip()): continue
+        if loose and re.search(r'@(State|Environment)\b', attrs): continue
+        if m.group(4) is None and not attrs.strip() and top[m.end():].lstrip().startswith('{'): continue  # computed: var x: T { ... }
+        bad.append(f'{name} has a configurable stored property: {v}')
+members('MenuView', {'model'}, True)
+members('MenuBarGlyph', set(), False)
+members('MenuBarLabel', {'title'}, False)
 PROC = re.compile(r'\b(ProcessInfo|CommandLine|getenv|environ)\b|RARAKU_RENDER_DIR')
 mains = [f for f, c in code.items() if f.startswith('Sources/RarakuApp/') and re.search(r'@main\b', c)]
 if len(mains) != 1: bad.append(f'app target has {len(mains)} @main files')
