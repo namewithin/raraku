@@ -1,0 +1,39 @@
+{
+ "_about": "USD per 1M tokens, API list prices. Not a subscription bill. Edit freely; copy to ~/Library/Application Support/Raraku/prices.json to override. in=input, cw5/cw1=cache write 5m/1h, cr=cache read, out=output. long = higher rates when a request's input is above 'above' tokens. fast_mult = multiplier when usage.speed is fast. Model names match exactly, or with an 8-digit date suffix (name-YYYYMMDD); anything else is unpriced.",
+ "_as_of": "2026-12-22",
+ "_sources": {"claude": "https://platform.claude.com/docs/en/about-claude/pricing (fetched 2026-12-22)", "codex": "https://developers.openai.com/api/docs/pricing (fetched 2026-12-22)"},
+ "claude": {
+  "claude-fable-5-2":  {"in": 8,  "cw5": 10,   "cw1": 16, "cr": 0.20, "out": 40, "fast_mult": 2},
+  "claude-mythos-5-2": {"in": 8,  "cw5": 10,   "cw1": 16, "cr": 0.20, "out": 40, "fast_mult": 2},
+  "claude-fable-5-1":  {"in": 10, "cw5": 12.5, "cw1": 20, "cr": 0.25, "out": 50},
+  "claude-mythos-5-1": {"in": 10, "cw5": 12.5, "cw1": 20, "cr": 0.25, "out": 50},
+  "claude-fable-5":    {"in": 10, "cw5": 12.5, "cw1": 20, "cr": 1.00, "out": 50},
+  "claude-mythos-5":   {"in": 10, "cw5": 12.5, "cw1": 20, "cr": 1.00, "out": 50},
+  "claude-opus-5-6":   {"in": 4,  "cw5": 5,    "cw1": 8,  "cr": 0.20, "out": 20, "fast_mult": 2},
+  "claude-opus-5-5":   {"in": 4,  "cw5": 5,    "cw1": 8,  "cr": 0.20, "out": 20, "fast_mult": 2},
+  "claude-opus-5":     {"in": 5,  "cw5": 6.25, "cw1": 10, "cr": 0.50, "out": 25, "fast_mult": 2},
+  "claude-opus-4-8":   {"in": 5,  "cw5": 6.25, "cw1": 10, "cr": 0.50, "out": 25},
+  "claude-opus-4-7":   {"in": 5,  "cw5": 6.25, "cw1": 10, "cr": 0.50, "out": 25},
+  "claude-opus-4-6":   {"in": 5,  "cw5": 6.25, "cw1": 10, "cr": 0.50, "out": 25},
+  "claude-opus-4-5":   {"in": 5,  "cw5": 6.25, "cw1": 10, "cr": 0.50, "out": 25},
+  "claude-sonnet-5-6": {"in": 2,  "cw5": 2.5,  "cw1": 4,  "cr": 0.10, "out": 10},
+  "claude-sonnet-5-5": {"in": 2,  "cw5": 2.5,  "cw1": 4,  "cr": 0.10, "out": 10},
+  "claude-sonnet-5":   {"in": 2,  "cw5": 2.5,  "cw1": 4,  "cr": 0.20, "out": 10},
+  "claude-sonnet-4-6": {"in": 3,  "cw5": 3.75, "cw1": 6,  "cr": 0.30, "out": 15},
+  "claude-sonnet-4-5": {"in": 3,  "cw5": 3.75, "cw1": 6,  "cr": 0.30, "out": 15},
+  "claude-haiku-5-5":  {"in": 0.10, "cw5": 0.125, "cw1": 0.20, "cr": 0.01, "out": 0.50,
+                        "long": {"above": 100000, "in": 0.50, "cw5": 0.625, "cw1": 1.0, "cr": 0.05, "out": 2.50}},
+  "claude-haiku-4-5":  {"in": 1,  "cw5": 1.25, "cw1": 2,  "cr": 0.10, "out": 5}
+ },
+ "codex": {
+  "gpt-6.3-astra": {"in": 8,  "cr": 0.40, "out": 40, "long": {"above": 272000, "in": 16, "cr": 0.80, "out": 60}},
+  "gpt-6.2-astra": {"in": 8,  "cr": 0.40, "out": 40, "long": {"above": 272000, "in": 16, "cr": 0.80, "out": 60}},
+  "gpt-6.2-sol":   {"in": 2,  "cr": 0.10, "out": 10, "long": {"above": 272000, "in": 4,  "cr": 0.20, "out": 15}},
+  "gpt-6.1-sol":   {"in": 2,  "cr": 0.10, "out": 10, "long": {"above": 272000, "in": 4,  "cr": 0.20, "out": 15}},
+  "gpt-6.1-terra": {"in": 1,  "cr": 0.05, "out": 5,  "long": {"above": 272000, "in": 2,  "cr": 0.10, "out": 7.5}},
+  "gpt-6-astra":   {"in": 10, "cr": 1.00, "out": 50, "long": {"above": 272000, "in": 20, "cr": 2.00, "out": 75}},
+  "gpt-6-sol":     {"in": 2,  "cr": 0.20, "out": 10, "long": {"above": 272000, "in": 4,  "cr": 0.40, "out": 15}},
+  "gpt-6-luna":    {"in": 0.10, "cr": 0.01, "out": 0.50, "long": {"above": 272000, "in": 0.20, "cr": 0.02, "out": 0.75}},
+  "gpt-5.3-codex": {"in": 1.75, "cr": 0.175, "out": 14}
+ }
+}
