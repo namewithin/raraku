@@ -7,6 +7,9 @@ WRAP = lambda s, n=60: [s[i:i+n] for i in range(0, len(s), n)] if False else __i
 f = ImageFont.truetype('/System/Library/Fonts/Supplemental/Arial.ttf', 22)
 big = ImageFont.truetype('/System/Library/Fonts/Supplemental/Arial.ttf', 60)
 SW, SWC, CX = 20, {}, 0
+def nm(s):  # like the app: a long name is cut and ends with an ellipsis
+    b = os.path.basename(s['project'].rstrip('/')) or s['project'] or s['id'][:8]
+    return b if len(b) <= 24 else b[:24] + '...'
 import datetime as _dt  # whole calendar days (DST-safe)
 days = [(_dt.date.today() - _dt.timedelta(days=i)).isoformat() for i in range(29, -1, -1)]
 for p in ('claude', 'codex'):
@@ -31,7 +34,7 @@ for p in ('claude', 'codex'):
     y = base + 60
     tops = (ref.get('top_sessions_usd', {}).get(w, {}).get(p) or [])[:10]
     for i, s in enumerate(tops):
-      tx(20, f"{os.path.basename(s['project'])}  {time.strftime('%Y-%m-%d', time.localtime(s['last']))}  ${s['usd_waste']:,.2f} of ${s['usd_total']:,.2f} ({100*s['usd_waste']/(s['usd_total'] or 1):.1f}%)")
+      tx(20, f"{nm(s)}  {time.strftime('%Y-%m-%d', time.localtime(s['last']))}  ${s['usd_waste']:,.2f} of ${s['usd_total']:,.2f} ({100*s['usd_waste']/(s['usd_total'] or 1):.1f}%)")
       tx(780 + CX * i, CAUSE[s['cause']]); y += 30
     y += 12
     for c in sorted({s['cause'] for s in tops}):

@@ -15,6 +15,9 @@ def has_usd(text, v): return any(abs(x - v) <= max(0.02 * v, 0.05) for x in doll
 def has_pct(text, v): return any(abs(x - v) <= max(0.5, 0.02 * v) for x in pcts(text))
 def norm(s): return ' '.join(re.sub(r'(?<!\d)\.|\.(?!\d)|[^0-9a-z$%.]+', ' ', s.lower()).split())
 def fold(s): return s.lower().translate(str.maketrans('oil|', '0111'))  # OCR confuses O/0, l/1/I
+def shows(proj, t):  # the app cuts a long project name and ends it with an ellipsis: its first 12 characters are enough
+    f, t = fold(proj), fold(t)
+    return f in t or (len(f) > 12 and f[:12] in t)
 def sq(s): return norm(s).replace(' ', '')  # OCR sometimes drops a space between words
 def cy(l): return l['y'] + l['h'] / 2
 def row(lines, l):
@@ -55,8 +58,8 @@ for p in ('claude', 'codex'):
         top = ref['top_sessions_usd'][w][p][:10]
         y, last, proj_x, cause_x, row_h = cat_y + 1, None, [], [], 0
         for i, s in enumerate(top):
-            proj = os.path.basename(s['project'].rstrip('/')) or s['project']
-            hit = next((l for l in L if cy(l) > y and fold(proj) in fold(l['t'])), None)
+            proj = os.path.basename(s['project'].rstrip('/')) or s['project'] or s['id'][:8]  # the app shows the short id when there is no path
+            hit = next((l for l in L if cy(l) > y and shows(proj, l['t'])), None)
             if hit is None: fail(f'{tag} session {i} ({s["project"]}) not found in order'); break
             y = last = cy(hit) + 1; r = row(L, hit)
             # table: the project starts its row and the cause label is its own cell; both columns line up
