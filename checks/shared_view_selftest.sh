@@ -55,14 +55,20 @@ p1='var body: some View { Image'; p2='var title: String'
 put glyphenv "$app" "$view" "${lbl//$p1/$envdecl}"
 put labelstate "$app" "$view" "${lbl//$p2/$statedecl}"
 put labelinit "$app" "$view" "${lbl//$p2/$initdecl}"
+put initopt "$app" "$view" "${lbl//$p2/var title: String; init?(title: String) { self.title = title }}"
+put initgen "$app" "$view" "${lbl//$p2/var title: String; init<S: StringProtocol>(title: S) { self.title = String(title) }}"
+put glyphinit "$app" "$view" "${lbl//'struct MenuBarGlyph: View {'/struct MenuBarGlyph: View { init?() {}}"
+put comma "$app" "$view" "${lbl//$p2/var title: String, renderOnly = false}"
+put fgshadow "$app" "$view" "$lbl
+extension View { func foregroundStyle(_ c: Color) -> some View { self } }"
 put paint "${app//"MenuBarGlyph().foregroundStyle(Color.black)"/MenuBarGlyph().foregroundStyle(ImagePaint(image: Image(nsImage: old)))}" "$view"
 put overlay2 "${app//"MenuBarLabel(title: m.title).foregroundStyle(Color.white)"/MenuBarLabel(title: m.title).foregroundStyle(Color.white).overlay(OldMenu())}" "$view"
 put envmod "${app//"MenuBarLabel(title: m.title).foregroundStyle(Color.white)"/MenuBarLabel(title: m.title).foregroundStyle(Color.white).environment(\\.isRender, true)}" "$view"
 put extraarg "${app//"MenuBarLabel(title: m.title)"/MenuBarLabel(title: m.title, renderOnly: true)}" "$view"
 fail=0
-for k in flag flagvar modifier other ownInit envbranch modelflag nolabel onlylabel overlay labelmod unsaved iffalse glyphenv labelstate labelinit paint overlay2 envmod extraarg; do cmp -s $T/good/Sources/RarakuApp/App.swift $T/$k/Sources/RarakuApp/App.swift && cmp -s $T/good/Sources/RarakuApp/MenuView.swift $T/$k/Sources/RarakuApp/MenuView.swift && cmp -s $T/good/Sources/RarakuApp/MenuBarLabel.swift $T/$k/Sources/RarakuApp/MenuBarLabel.swift && { echo "selftest: $k fixture equals good"; fail=1; }; done
+for k in flag flagvar modifier other ownInit envbranch modelflag nolabel onlylabel overlay labelmod unsaved iffalse glyphenv labelstate labelinit paint overlay2 envmod extraarg initopt initgen glyphinit comma fgshadow; do cmp -s $T/good/Sources/RarakuApp/App.swift $T/$k/Sources/RarakuApp/App.swift && cmp -s $T/good/Sources/RarakuApp/MenuView.swift $T/$k/Sources/RarakuApp/MenuView.swift && cmp -s $T/good/Sources/RarakuApp/MenuBarLabel.swift $T/$k/Sources/RarakuApp/MenuBarLabel.swift && { echo "selftest: $k fixture equals good"; fail=1; }; done
 python3 $here/shared_view.py $T/good >/dev/null || { echo "selftest: good fixture rejected"; python3 $here/shared_view.py $T/good; fail=1; }
-for k in flag flagvar modifier other ownInit twice envbranch child commented modelflag core mainview nolabel onlylabel overlay labelmod unsaved iffalse glyphenv labelstate labelinit paint overlay2 envmod extraarg; do
+for k in flag flagvar modifier other ownInit twice envbranch child commented modelflag core mainview nolabel onlylabel overlay labelmod unsaved iffalse glyphenv labelstate labelinit paint overlay2 envmod extraarg initopt initgen glyphinit comma fgshadow; do
   python3 $here/shared_view.py $T/$k >/dev/null && { echo "selftest: $k fixture passed"; fail=1; }
 done
 for d in $here/shared_view_fixtures/*(/); do  # bypass attempts found in review; each must fail

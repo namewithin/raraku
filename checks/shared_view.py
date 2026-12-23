@@ -80,9 +80,11 @@ def members(name, allowed, loose):
         elif ch == '}': d -= 1
         elif d == 0: inner.append(ch)
     top = ''.join(inner)
-    if re.search(r'\binit\s*\(', top): bad.append(f'{name} has its own init')
+    if re.search(r'\binit\s*[?!]?\s*(<[^>]*>)?\s*\(', top): bad.append(f'{name} has its own init')
     for m in re.finditer(r'((?:@\w+(?:\([^)]*\))?\s*)*)(?:(?:private|fileprivate|internal|public|static|lazy|weak)\s+)*\b(?:let|var)\s+(\w+)\s*(:[^=\n{;]*)?(=)?', top):
         attrs, v = m.group(1), m.group(2)
+        seg = re.sub(r'\([^)]*\)|<[^>]*>|\[[^\]]*\]', '', re.split(r'[;\n]', top[m.start():])[0])
+        if ',' in seg: bad.append(f'{name}: more than one property in one declaration: {seg.strip()[:50]!r}')
         if v in allowed and (loose or not attrs.strip()): continue
         if loose and re.search(r'@(State|Environment)\b', attrs): continue
         if m.group(4) is None and not attrs.strip() and top[m.end():].lstrip().startswith('{'): continue  # computed: var x: T { ... }
@@ -90,6 +92,9 @@ def members(name, allowed, loose):
 members('MenuView', {'model'}, True)
 members('MenuBarGlyph', set(), False)
 members('MenuBarLabel', {'title'}, False)
+for f, c in code.items():
+    if f.startswith('Sources/RarakuApp/') and re.search(r'\bextension\s+View\b[^{]*\{(?:[^{}]|\{[^{}]*\})*\bfunc\s+foregroundStyle\b', c):
+        bad.append(f'{f}: extension View declares foregroundStyle (shadows the tint)')
 PROC = re.compile(r'\b(ProcessInfo|CommandLine|getenv|environ)\b|RARAKU_RENDER_DIR')
 mains = [f for f, c in code.items() if f.startswith('Sources/RarakuApp/') and re.search(r'@main\b', c)]
 if len(mains) != 1: bad.append(f'app target has {len(mains)} @main files')
