@@ -1,5 +1,5 @@
 """The menu the MenuBarExtra shows and the PNG render use one SwiftUI view, MenuView:
-it is declared once, the MenuBarExtra scene's content builds it, every ImageRenderer renders it,
+it is declared once, the MenuBarExtra scene's content builds it, every ImageRenderer renders it (or the menu-bar label and glyph, which the MenuBarExtra label also uses),
 and the RARAKU_RENDER_DIR path lives in the app target next to the scene.
 Same configuration on both paths: every MenuView is built as exactly `MenuView(model: <name>)` with no
 modifiers after it, and MenuView has no init of its own and no stored property but `model` (others must
@@ -28,7 +28,8 @@ for f, i in scenes:
 rends = [(f, m.start()) for f, s in code.items() for m in re.finditer(r'\bImageRenderer\s*\(', s)]
 if not rends: bad.append('no ImageRenderer')
 for f, i in rends:
-    if not re.match(r'ImageRenderer\s*\(\s*content\s*:\s*MenuView\s*\(', code[f][i:]): bad.append(f'{f}: an ImageRenderer renders something other than MenuView')
+    if not re.match(r'ImageRenderer\s*\(\s*content\s*:\s*(MenuView\s*\(|MenuBarLabel\s*\(|Image\s*\(\s*nsImage\s*:\s*menuBarGlyph)', code[f][i:]):
+        bad.append(f'{f}: an ImageRenderer renders something other than MenuView, MenuBarLabel or the menu-bar glyph')
 for f, s in code.items():
     for m in re.finditer(r'\bMenuView\s*\(', s):
         if s[max(0, m.start() - 7):m.start()] == 'struct ': continue

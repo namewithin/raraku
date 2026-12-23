@@ -38,17 +38,17 @@ struct RarakuApp: App {
             }
         }
         // the menu-bar glyph (black on transparent) and the label in both colour schemes
-        write(Image(nsImage: menuBarGlyph).renderingMode(.template).foregroundStyle(.black), "menubar-glyph.png", in: dir)
+        save(ImageRenderer(content: Image(nsImage: menuBarGlyph).renderingMode(.template).foregroundStyle(.black)).at(scale: 2).cgImage, "menubar-glyph.png", in: dir)
         // the menu bar tints a template at full strength: black on a light bar, white on a dark one
         for scheme in [ColorScheme.light, .dark] {
-            write(MenuBarLabel(title: model.title).foregroundStyle(scheme == .dark ? Color.white : Color.black).environment(\.colorScheme, scheme), "menubar-label-\(scheme == .dark ? "dark" : "light").png", in: dir)
+            let tint = scheme == .dark ? Color.white : Color.black
+            save(ImageRenderer(content: MenuBarLabel(title: model.title).foregroundStyle(tint).environment(\.colorScheme, scheme)).at(scale: 2).cgImage,
+                 "menubar-label-\(scheme == .dark ? "dark" : "light").png", in: dir)
         }
     }
 
-    private static func write<V: View>(_ view: V, _ name: String, in dir: String) {
-        let renderer = ImageRenderer(content: view).at(scale: 2)
-        guard let image = renderer.cgImage,
-              let png = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else { return }
+    private static func save(_ image: CGImage?, _ name: String, in dir: String) {
+        guard let image, let png = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else { return }
         try? png.write(to: URL(fileURLWithPath: dir).appendingPathComponent(name))
     }
 }
