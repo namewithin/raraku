@@ -1,4 +1,4 @@
-// Draws the app icon (a stylised stone head on a dark tile) and writes Resources/AppIcon.icns.
+// Draws the app icon (a frontal stone head over an hourglass, on a green tile) and writes Resources/AppIcon.icns.
 // Run from the repo root: swift scripts/make_icon.swift
 // Needs only the macOS command line tools (CoreGraphics, ImageIO, iconutil).
 import CoreGraphics
@@ -6,52 +6,62 @@ import Foundation
 import ImageIO
 import UniformTypeIdentifiers
 
+func color(_ hex: UInt32, _ alpha: CGFloat = 1) -> CGColor {
+    CGColor(red: CGFloat((hex >> 16) & 255) / 255, green: CGFloat((hex >> 8) & 255) / 255,
+            blue: CGFloat(hex & 255) / 255, alpha: alpha)
+}
+
+/// A path from "M x y L x y Q cx cy x y C ... Z" text, in 1024-point top-left coordinates.
+func path(_ data: String) -> CGPath {
+    let tokens = data.split(separator: " ").map(String.init)
+    let p = CGMutablePath()
+    var i = 0
+    func n() -> CGFloat { defer { i += 1 }; return CGFloat(Double(tokens[i])!) }
+    func point() -> CGPoint { CGPoint(x: n(), y: n()) }
+    while i < tokens.count {
+        let command = tokens[i]; i += 1
+        switch command {
+        case "M": p.move(to: point())
+        case "L": p.addLine(to: point())
+        case "Q": let c = point(); p.addQuadCurve(to: point(), control: c)
+        case "C": let a = point(), b = point(); p.addCurve(to: point(), control1: a, control2: b)
+        case "Z": p.closeSubpath()
+        default: fatalError("Unexpected path command: \(command)")
+        }
+    }
+    return p
+}
+
 func draw(_ s: Int) -> CGImage? {
-    let size = CGFloat(s)
-    guard let ctx = CGContext(data: nil, width: s, height: s, bitsPerComponent: 8, bytesPerRow: 0,
-                              space: CGColorSpaceCreateDeviceRGB(),
-                              bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
-    ctx.scaleBy(x: size / 1024, y: size / 1024)
-    func rgb(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat) -> CGColor { CGColor(red: r / 255, green: g / 255, blue: b / 255, alpha: 1) }
-
-    // tile
-    let tile = CGPath(roundedRect: CGRect(x: 64, y: 64, width: 896, height: 896), cornerWidth: 200, cornerHeight: 200, transform: nil)
-    ctx.saveGState()
-    ctx.addPath(tile); ctx.clip()
-    let sky = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(),
-                         colors: [rgb(38, 58, 82), rgb(18, 26, 40)] as CFArray, locations: [0, 1])
-    if let sky { ctx.drawLinearGradient(sky, start: CGPoint(x: 0, y: 960), end: CGPoint(x: 0, y: 64), options: []) }
-    ctx.restoreGState()
-
-    // head: a tall block, slightly narrower at the chin
-    let head = CGMutablePath()
-    head.move(to: CGPoint(x: 330, y: 170))
-    head.addLine(to: CGPoint(x: 694, y: 170))
-    head.addLine(to: CGPoint(x: 740, y: 760))
-    head.addQuadCurve(to: CGPoint(x: 284, y: 760), control: CGPoint(x: 512, y: 850))
-    head.closeSubpath()
-    ctx.saveGState()
-    ctx.addPath(head); ctx.clip()
-    let stone = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(),
-                           colors: [rgb(214, 206, 192), rgb(150, 144, 134)] as CFArray, locations: [0, 1])
-    if let stone { ctx.drawLinearGradient(stone, start: CGPoint(x: 284, y: 0), end: CGPoint(x: 740, y: 0), options: []) }
-    ctx.restoreGState()
-
-    // brow, nose, mouth, eye hollows
-    ctx.setFillColor(rgb(96, 92, 86))
-    ctx.fill(CGRect(x: 300, y: 560, width: 424, height: 44))                       // brow ridge
-    ctx.fill(CGRect(x: 350, y: 470, width: 100, height: 90))                       // left eye
-    ctx.fill(CGRect(x: 574, y: 470, width: 100, height: 90))                       // right eye
-    let nose = CGMutablePath()
-    nose.move(to: CGPoint(x: 512, y: 560)); nose.addLine(to: CGPoint(x: 566, y: 330))
-    nose.addLine(to: CGPoint(x: 458, y: 330)); nose.closeSubpath()
-    ctx.addPath(nose); ctx.fillPath()
-    ctx.fill(CGRect(x: 390, y: 240, width: 244, height: 36))                       // mouth
-
-    // a cache-miss mark: a coral dot on the tile corner
-    ctx.setFillColor(rgb(228, 87, 46))
-    ctx.fillEllipse(in: CGRect(x: 740, y: 700, width: 150, height: 150))
-    return ctx.makeImage()
+    guard let c = CGContext(data: nil, width: s, height: s, bitsPerComponent: 8, bytesPerRow: 0,
+                            space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+    c.translateBy(x: 0, y: CGFloat(s)); c.scaleBy(x: CGFloat(s) / 1024, y: -CGFloat(s) / 1024)   // top-left origin
+    func fill(_ data: String, _ hex: UInt32) {
+        c.setFillColor(color(hex)); c.addPath(path(data)); c.fillPath(using: .evenOdd)
+    }
+    let tile = path("M 284 64 L 740 64 C 895 64 960 129 960 284 L 960 740 C 960 895 895 960 740 960 L 284 960 C 129 960 64 895 64 740 L 64 284 C 64 129 129 64 284 64 Z")
+    c.saveGState()
+    c.setShadow(offset: CGSize(width: 0, height: -10), blur: 22, color: color(0x000000, 0.30))
+    c.setFillColor(color(0x233B35)); c.addPath(tile); c.fillPath()
+    c.restoreGState()
+    c.saveGState(); c.addPath(tile); c.clip()
+    let gradient = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB)!,
+                              colors: [color(0x49574D), color(0x233B35)] as CFArray, locations: [0, 1])!
+    c.drawLinearGradient(gradient, start: CGPoint(x: 180, y: 64), end: CGPoint(x: 820, y: 960), options: [])
+    c.setStrokeColor(color(0xFFFFFF, 0.10)); c.setLineWidth(5); c.addPath(tile); c.strokePath()
+    // the head
+    fill("M 352 206 Q 512 177 672 206 L 708 542 Q 712 613 652 656 L 630 682 L 394 682 L 372 656 Q 312 613 316 542 Z", 0xDED6B9)
+    fill("M 352 206 L 423 194 L 398 522 Q 392 597 433 661 L 394 682 L 372 656 Q 312 613 316 542 Z", 0x9FA78F)
+    fill("M 333 353 L 477 332 L 512 349 L 547 332 L 691 353 L 699 405 L 547 391 L 477 391 L 325 405 Z", 0x8C937D)
+    fill("M 363 414 L 462 414 L 450 463 L 363 463 Z M 661 414 L 562 414 L 574 463 L 661 463 Z", 0x42564C)
+    fill("M 486 397 L 538 397 L 566 541 L 512 563 L 458 541 Z", 0xB1B49B)
+    fill("M 415 583 L 609 583 L 594 617 L 430 617 Z", 0x6B7865)
+    // its base is an hourglass with warm sand
+    fill("M 390 662 L 634 662 L 634 700 L 598 700 Q 587 747 548 767 Q 589 789 598 828 L 634 828 L 634 863 L 390 863 L 390 828 L 426 828 Q 435 789 476 767 Q 437 747 426 700 L 390 700 Z", 0xE2D6B8)
+    fill("M 460 711 L 564 711 Q 550 738 512 756 Q 474 738 460 711 Z M 456 826 Q 474 788 512 778 Q 550 788 568 826 Z", 0xD18862)
+    c.restoreGState()
+    return c.makeImage()
 }
 
 func write(_ image: CGImage, to path: String) {

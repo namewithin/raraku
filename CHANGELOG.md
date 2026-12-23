@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- New app icon (a stone head over an hourglass) and a matching glyph in the menu bar, drawn in code as a template image.
+
 ## 0.1.0
 
 First release.

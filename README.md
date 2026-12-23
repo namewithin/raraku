@@ -22,7 +22,7 @@ To use the command line from anywhere, copy it to a folder on your `PATH`, for e
 
 Run the tests with `swift test`, or every check with `./checks/run.sh`.
 
-The app sits in the menu bar, rescans every 5 minutes and writes `snapshot.json` to
+The app sits in the menu bar (a small stone-head glyph and the title), rescans every 5 minutes and writes `snapshot.json` to
 `~/Library/Application Support/Raraku/`. Parsed files are cached under `~/Library/Caches/Raraku/index`,
 so only changed log files are read again.
 
