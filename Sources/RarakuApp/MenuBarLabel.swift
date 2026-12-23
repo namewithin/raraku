@@ -8,13 +8,18 @@ let menuBarGlyph: NSImage = {
         let tokens = glyphPath.split(separator: " ").map(String.init)
         let p = NSBezierPath()
         var i = 0
-        func point() -> NSPoint { defer { i += 2 }; return NSPoint(x: Double(tokens[i])!, y: Double(tokens[i + 1])!) }
+        func number() -> Double {
+            guard let v = Double(tokens[i]) else { fatalError("Unexpected path token: \(tokens[i])") }
+            i += 1; return v
+        }
+        func point() -> NSPoint { let x = number(); return NSPoint(x: x, y: number()) }
         while i < tokens.count {
             let command = tokens[i]; i += 1
             switch command {
             case "M": p.move(to: point())
             case "L": p.line(to: point())
-            default: p.close()
+            case "Z": p.close()
+            default: fatalError("Unexpected path command: \(command)")
             }
         }
         p.windingRule = .evenOdd
@@ -28,13 +33,18 @@ let menuBarGlyph: NSImage = {
 
 private let glyphPath = "M 5 1.5 L 13 1.5 L 14.5 11 L 12 14 L 12 16.5 L 6 16.5 L 6 14 L 3.5 11 Z M 5.5 5.5 L 8 5.5 L 7.5 7 L 5.5 7 Z M 10 5.5 L 12.5 5.5 L 12.5 7 L 10.5 7 Z M 8.5 7 L 9.5 7 L 10.4 10 L 7.6 10 Z M 6.8 11.5 L 11.2 11.5 L 11.2 12.7 L 6.8 12.7 Z"
 
+/// The glyph as a view; the label and the glyph PNG both draw it.
+struct MenuBarGlyph: View {
+    var body: some View { Image(nsImage: menuBarGlyph).renderingMode(.template) }
+}
+
 /// What the menu bar shows: the glyph, then the title text.
 struct MenuBarLabel: View {
     var title: String
 
     var body: some View {
         HStack(spacing: 4) {
-            Image(nsImage: menuBarGlyph).renderingMode(.template)
+            MenuBarGlyph()
             Text(title)
         }
     }

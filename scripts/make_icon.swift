@@ -42,7 +42,8 @@ func draw(_ s: Int) -> CGImage? {
     }
     let tile = path("M 284 64 L 740 64 C 895 64 960 129 960 284 L 960 740 C 960 895 895 960 740 960 L 284 960 C 129 960 64 895 64 740 L 64 284 C 64 129 129 64 284 64 Z")
     c.saveGState()
-    c.setShadow(offset: CGSize(width: 0, height: -10), blur: 22, color: color(0x000000, 0.30))
+    let k = CGFloat(s) / 1024   // the shadow is in device pixels: scale it with the size
+    c.setShadow(offset: CGSize(width: 0, height: -10 * k), blur: 22 * k, color: color(0x000000, 0.30))
     c.setFillColor(color(0x233B35)); c.addPath(tile); c.fillPath()
     c.restoreGState()
     c.saveGState(); c.addPath(tile); c.clip()

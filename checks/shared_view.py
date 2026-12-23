@@ -27,9 +27,32 @@ for f, i in scenes:
     if 'MenuView(' not in block_after(code[f], i): bad.append(f'{f}: MenuBarExtra content does not build MenuView')
 rends = [(f, m.start()) for f, s in code.items() for m in re.finditer(r'\bImageRenderer\s*\(', s)]
 if not rends: bad.append('no ImageRenderer')
+def parens(s, i):  # the balanced (...) starting at s[i]
+    d = 0
+    for k in range(i, len(s)):
+        d += {'(': 1, ')': -1}.get(s[k], 0)
+        if d == 0: return s[i:k + 1]
+LABEL_RE = re.compile(r'(MenuBarLabel|MenuBarGlyph)\s*\(')
+menu_renders = 0
 for f, i in rends:
-    if not re.match(r'ImageRenderer\s*\(\s*content\s*:\s*(MenuView\s*\(|MenuBarLabel\s*\(|Image\s*\(\s*nsImage\s*:\s*menuBarGlyph)', code[f][i:]):
-        bad.append(f'{f}: an ImageRenderer renders something other than MenuView, MenuBarLabel or the menu-bar glyph')
+    args = parens(code[f], code[f].index('(', i))[1:-1].strip()
+    m = re.match(r'content\s*:\s*', args)
+    if not m: bad.append(f'{f}: ImageRenderer without content:'); continue
+    e = args[m.end():]
+    if re.match(r'MenuView\s*\(', e): menu_renders += 1; continue
+    # the menu-bar label and glyph, then only tint and rendering modifiers
+    lm = LABEL_RE.match(e)
+    if lm:
+        rest = e[lm.end() - 1 + len(parens(e, lm.end() - 1)):]
+        if re.fullmatch(r'(\s*\.(renderingMode|foregroundStyle|environment)\s*\(\s*\))*', re.sub(r'\.(renderingMode|foregroundStyle|environment)\s*(\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))', lambda t: '.' + t.group(1) + '()', rest)):
+            continue
+    bad.append(f'{f}: an ImageRenderer renders something other than MenuView, or the menu-bar label/glyph with only renderingMode, foregroundStyle, environment: {e[:60]!r}')
+if rends and menu_renders == 0: bad.append('no ImageRenderer renders MenuView(model: x)')
+for f, i in scenes:
+    blk = block_after(code[f], i); j = re.match(r'\s*label\s*:', code[f][i + code[f][i:].index(blk) + len(blk):])
+    if not j: bad.append(f'{f}: the MenuBarExtra has no label:'); continue
+    k = i + code[f][i:].index(blk) + len(blk) + j.end()
+    if 'MenuBarLabel(' not in block_after(code[f], k): bad.append(f'{f}: the MenuBarExtra label is not MenuBarLabel(...)')
 for f, s in code.items():
     for m in re.finditer(r'\bMenuView\s*\(', s):
         if s[max(0, m.start() - 7):m.start()] == 'struct ': continue

@@ -23,7 +23,8 @@ struct RarakuApp: App {
         .menuBarExtraStyle(.window)
     }
 
-    /// One PNG per provider and window, drawn from the same MenuView the menu shows.
+    /// Writes the PNGs a check reads: the menu for each provider and window (the same MenuView the menu shows),
+    /// the menu-bar glyph, and the menu-bar label tinted for a light and a dark bar.
     private static func render(into dir: String) {
         let model = AppModel()
         model.loadNow()
@@ -31,20 +32,13 @@ struct RarakuApp: App {
             for window in ["today", "30d"] {
                 model.provider = provider
                 model.window = window
-                let renderer = ImageRenderer(content: MenuView(model: model)).at(scale: 2)
-                guard let image = renderer.cgImage,
-                      let png = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else { continue }
-                try? png.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(provider.rawValue)-\(window).png"))
+                save(ImageRenderer(content: MenuView(model: model)).at(scale: 2).cgImage, "\(provider.rawValue)-\(window).png", in: dir)
             }
         }
-        // the menu-bar glyph (black on transparent) and the label in both colour schemes
-        save(ImageRenderer(content: Image(nsImage: menuBarGlyph).renderingMode(.template).foregroundStyle(.black)).at(scale: 2).cgImage, "menubar-glyph.png", in: dir)
         // the menu bar tints a template at full strength: black on a light bar, white on a dark one
-        for scheme in [ColorScheme.light, .dark] {
-            let tint = scheme == .dark ? Color.white : Color.black
-            save(ImageRenderer(content: MenuBarLabel(title: model.title).foregroundStyle(tint).environment(\.colorScheme, scheme)).at(scale: 2).cgImage,
-                 "menubar-label-\(scheme == .dark ? "dark" : "light").png", in: dir)
-        }
+        save(ImageRenderer(content: MenuBarGlyph().foregroundStyle(Color.black)).at(scale: 2).cgImage, "menubar-glyph.png", in: dir)
+        save(ImageRenderer(content: MenuBarLabel(title: model.title).foregroundStyle(Color.black)).at(scale: 2).cgImage, "menubar-label-light.png", in: dir)
+        save(ImageRenderer(content: MenuBarLabel(title: model.title).foregroundStyle(Color.white)).at(scale: 2).cgImage, "menubar-label-dark.png", in: dir)
     }
 
     private static func save(_ image: CGImage?, _ name: String, in dir: String) {

@@ -4,8 +4,8 @@ set -u; T=$(mktemp -d); here=${0:A:h}
 mk() { rm -rf $T/$1; mkdir -p $T/$1/Sources/RarakuApp; }
 app='import SwiftUI
 @main struct App: SwiftUI.App { @StateObject var model = Model()
-  var body: some Scene { MenuBarExtra { MenuView(model: model) } label: { Text("x") } } }
-func renderAll(_ m: Model) { if ProcessInfo.processInfo.environment["RARAKU_RENDER_DIR"] != nil { m.provider = .codex; m.window = .d30; let r = ImageRenderer(content: MenuView(model: m)); _ = r } }'
+  var body: some Scene { MenuBarExtra { MenuView(model: model) } label: { MenuBarLabel(title: "x") } } }
+func renderAll(_ m: Model) { if ProcessInfo.processInfo.environment["RARAKU_RENDER_DIR"] != nil { m.provider = .codex; m.window = .d30; let r = ImageRenderer(content: MenuView(model: m)); _ = r; let g = ImageRenderer(content: MenuBarGlyph().foregroundStyle(Color.black)); _ = g; let l = ImageRenderer(content: MenuBarLabel(title: "x").foregroundStyle(Color.white)); _ = l } }'
 view='import SwiftUI
 struct MenuView: View { @ObservedObject var model: Model
   @State private var hover = false
@@ -17,6 +17,10 @@ put flag "${app//"MenuView(model: m)"/MenuView(model: m, renderOnly: true)}" "${
 put flagvar "$app" "${view//"@State private var hover = false"/var renderOnly: Bool = false}"
 put modifier "${app//"MenuView(model: m))"/MenuView(model: m).frame(width: 900))}" "$view"
 put other "${app//"ImageRenderer(content: MenuView(model: m))"/ImageRenderer(content: Text(\"old\"))}" "$view"
+put nolabel "${app//"label: { MenuBarLabel(title: \"x\") }"/label: { Text(\"x\") }}" "$view"
+put onlylabel "${app//"ImageRenderer(content: MenuView(model: m))"/ImageRenderer(content: MenuBarLabel(title: \"x\"))}" "$view"
+put overlay "${app//"ImageRenderer(content: MenuView(model: m))"/ImageRenderer(content: Image(nsImage: menuBarGlyph).overlay(OldMenu()))}" "$view"
+put labelmod "${app//"MenuBarGlyph().foregroundStyle(Color.black)"/MenuBarGlyph().overlay(OldMenu())}" "$view"
 initline='init(model: Model) { self.model = model }'
 put ownInit "$app" "${view//"var title"/$initline
   var title}"
@@ -38,9 +42,9 @@ put twice "$app" "$view
 struct MenuView2 {}
 extension X { struct MenuView {} }"
 fail=0
-for k in flag flagvar modifier other ownInit envbranch modelflag; do cmp -s $T/good/Sources/RarakuApp/App.swift $T/$k/Sources/RarakuApp/App.swift && cmp -s $T/good/Sources/RarakuApp/MenuView.swift $T/$k/Sources/RarakuApp/MenuView.swift && { echo "selftest: $k fixture equals good"; fail=1; }; done
+for k in flag flagvar modifier other ownInit envbranch modelflag nolabel onlylabel overlay labelmod; do cmp -s $T/good/Sources/RarakuApp/App.swift $T/$k/Sources/RarakuApp/App.swift && cmp -s $T/good/Sources/RarakuApp/MenuView.swift $T/$k/Sources/RarakuApp/MenuView.swift && { echo "selftest: $k fixture equals good"; fail=1; }; done
 python3 $here/shared_view.py $T/good >/dev/null || { echo "selftest: good fixture rejected"; python3 $here/shared_view.py $T/good; fail=1; }
-for k in flag flagvar modifier other ownInit twice envbranch child commented modelflag core mainview; do
+for k in flag flagvar modifier other ownInit twice envbranch child commented modelflag core mainview nolabel onlylabel overlay labelmod; do
   python3 $here/shared_view.py $T/$k >/dev/null && { echo "selftest: $k fixture passed"; fail=1; }
 done
 [[ $fail == 0 ]] && echo "shared_view selftest OK"; exit $fail
