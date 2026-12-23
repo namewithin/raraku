@@ -4,33 +4,27 @@ A macOS menu-bar app that shows how many tokens, and how many dollars at API lis
 prompt-cache problems in Claude Code and Codex. It reads the session logs already on your disk. Nothing
 is sent anywhere.
 
-<!-- screenshot: add docs/menu.png here -->
+## Build locally
 
-## Build and run
-
-Requirements: Apple silicon only (arm64), macOS 14 or newer, and a Swift 6 toolchain (Xcode 16 or newer, or the matching command line tools).
+There is no prebuilt download: build it on your Mac. You need Apple silicon (arm64), macOS 14 or newer,
+and a Swift 6 toolchain (Xcode 16 or newer, or the matching Command Line Tools).
 
 ```sh
-swift build -c release
+git clone https://github.com/namewithin/raraku.git
+cd raraku
 ./scripts/bundle.sh
 open build/Raraku.app
 ```
 
-`./scripts/bundle.sh` builds an Apple silicon (arm64) app at `build/Raraku.app` and a command-line
-tool at `build/raraku`. Run the tests with `swift test`, or everything with `./checks/run.sh`.
+`./scripts/bundle.sh` builds and signs (ad hoc) `build/Raraku.app` and the command-line tool `build/raraku`.
+To use the command line from anywhere, copy it to a folder on your `PATH`, for example
+`cp build/raraku /usr/local/bin/`. To keep the app, drag `build/Raraku.app` to `/Applications`.
+
+Run the tests with `swift test`, or every check with `./checks/run.sh`.
 
 The app sits in the menu bar, rescans every 5 minutes and writes `snapshot.json` to
 `~/Library/Application Support/Raraku/`. Parsed files are cached under `~/Library/Caches/Raraku/index`,
 so only changed log files are read again.
-
-### Gatekeeper
-
-The app is ad-hoc signed, not notarized. macOS may refuse to open a downloaded copy. Either right-click the
-app and choose Open, or remove the quarantine flag:
-
-```sh
-xattr -dr com.apple.quarantine Raraku.app
-```
 
 ## Command line
 
